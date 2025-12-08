@@ -1,4 +1,4 @@
-# ANSI Demos for all platforms, coded with LÖVE 11.5 
+# Command Line ANSI Art Drawing App, coded with LÖVE 11.5 
 
 ## Features
 
