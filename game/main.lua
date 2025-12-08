@@ -1,8 +1,8 @@
---- demoscene
--- ANSI Demos for all platforms
+--- kalamANSI
+-- Command Line ANSI Art Drawing App
 
 -- configurations
-love.filesystem.setIdentity("demoscene") -- for R36S file system compatibility
+love.filesystem.setIdentity("kalamansi") -- for R36S file system compatibility
 love.mouse.setVisible( false ) -- make mouse cursor invis, use bitmap cursor
 love.graphics.setDefaultFilter("nearest", "nearest") -- for nearest neighbour, pixelart style
 love.keyboard.setKeyRepeat(false) -- disallows held down key to repeat
