@@ -22,6 +22,10 @@
 -- SOFTWARE.
 --
 
+-- required libraries
+local json = require("lib.json")
+local ansi = require("lib.ansi")
+
 local demoscene = { _version = "0.0.1" }
 
 
@@ -66,33 +70,41 @@ end
 function demoscene.drawWireFrame()
   love.graphics.setFont(monoFont)
   ansi.setColor(15,1)
+
   -- main display
-  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*40),WIN_OFFSET_Y+(FONT_HEIGHT*0))
-  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*40),WIN_OFFSET_Y+(FONT_HEIGHT*25))
-  love.graphics.print(wireframe_40x50,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*0))
-  love.graphics.print(wireframe_40x50,WIN_OFFSET_X+(FONT_WIDTH*120),WIN_OFFSET_Y+(FONT_HEIGHT*0))
-  -- buttons
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*32))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*32))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*32))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*44))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*38))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*32))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*32))
-  love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+--  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*0))
+--  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*25))
+--  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*80),WIN_OFFSET_Y+(FONT_HEIGHT*0))
+--  love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*80),WIN_OFFSET_Y+(FONT_HEIGHT*25))
+
+  -- // old main display //
+  -- love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*40),WIN_OFFSET_Y+(FONT_HEIGHT*0))
+  -- love.graphics.print(wireframe_80x25,WIN_OFFSET_X+(FONT_WIDTH*40),WIN_OFFSET_Y+(FONT_HEIGHT*25))
+  -- love.graphics.print(wireframe_40x50,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*0))
+  -- love.graphics.print(wireframe_40x50,WIN_OFFSET_X+(FONT_WIDTH*120),WIN_OFFSET_Y+(FONT_HEIGHT*0))
+  -- // buttons //
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*0),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*12),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*24),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*44))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*38))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*124),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*136),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+  -- love.graphics.print(wireframe_12x6_button,WIN_OFFSET_X+(FONT_WIDTH*148),WIN_OFFSET_Y+(FONT_HEIGHT*32))
+
   -- display data
-  love.graphics.printf("char down: "..CHARS_DOWN .. " char across: " .. CHARS_ACROSS,WIN_OFFSET_X,WIN_OFFSET_Y+(FONT_HEIGHT*1),FONT_WIDTH*CHARS_ACROSS,"center")
-  love.graphics.printf("offset X: "..WIN_OFFSET_X .. " offset Y: " .. WIN_OFFSET_Y,WIN_OFFSET_X,WIN_OFFSET_Y+(FONT_HEIGHT*2),FONT_WIDTH*CHARS_ACROSS,"center")
+  love.graphics.printf("char down: "..CHARS_DOWN .. " char across: " .. CHARS_ACROSS,WIN_OFFSET_X,WIN_OFFSET_Y+(FONT_HEIGHT*0),FONT_WIDTH*CHARS_ACROSS,"left")
+  love.graphics.printf("offset X: "..WIN_OFFSET_X .. " offset Y: " .. WIN_OFFSET_Y,WIN_OFFSET_X,WIN_OFFSET_Y+(FONT_HEIGHT*1),FONT_WIDTH*CHARS_ACROSS,"left")
 end
 
 

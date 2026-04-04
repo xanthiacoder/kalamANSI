@@ -1,5 +1,6 @@
 --- kalamANSI
--- Command Line ANSI Art Drawing App
+-- Command Line ANSI Art Drawing App, .kns
+-- CLI-ANSI
 
 -- configurations
 love.filesystem.setIdentity("kalamansi") -- for R36S file system compatibility
@@ -8,8 +9,8 @@ love.graphics.setDefaultFilter("nearest", "nearest") -- for nearest neighbour, p
 love.keyboard.setKeyRepeat(false) -- disallows held down key to repeat
 
 -- global libraries
-json = require("lib.json")
-ansi = require("lib.ansi")
+local json = require("lib.json")
+local ansi = require("lib.ansi")
 
 https = nil
 local overlayStats = require("lib.overlayStats")
@@ -47,7 +48,65 @@ app.charX = 0 -- X coordinate based on scaled font
 app.charY = 0 -- Y coordinate based on scaled font
 
 local tpLayer = {}
-tpLayer[1] = tpaint.newLayer(42,144) -- test a default layer (50x160 screen fill is 42 rows, 144 chars)
+tpLayer[1] = tpaint.newLayer(42,144, 0.333, 0.333, 0.333, "▒") -- test a default layer (50x160 screen fill is 42 rows, 144 chars)
+
+local kDraw = {} -- data store for kalamANSI project
+kDraw.canvas = {} -- init screen area for drawing
+kDraw.canvas.width = 40
+kDraw.canvas.height = 25
+kDraw.canvas[1] = tpaint.newLayer(kDraw.canvas.height,kDraw.canvas.width, 0, 0, 0, ".") -- 25 rows, 40 cols (for ansi art 40x25 foreground)
+kDraw.canvas[2] = tpaint.newLayer(kDraw.canvas.height,kDraw.canvas.width, 0.333, 0.333, 0.333, "█") -- 25 rows, 40 cols (for ansi art 40x25 background)
+kDraw.cmdBuffer = "" -- buffer to store command entry
+kDraw.cmdLog = {} -- table of commands used in the project
+kDraw.cursor = {} -- coordinates of cursor
+kDraw.cursor.x = 1
+kDraw.cursor.y = 1
+kDraw.mode = "cmd" -- state of current mode: "cmd", "drop", "ink", "type"
+kDraw.parseCmd = false -- flag to trigger when to parse the cmdBuffer
+kDraw.cmdRun = false -- check if a cmd was run
+kDraw.currentChar = "▒" -- set a default char to draw
+kDraw.currentFG = {1,0.333,1,1} -- set a default foreground colour
+kDraw.currentBG = {1,1,1,1} -- set a default background colour
+
+
+-------------------------------------------------------------------------------
+-- kalamANSI reserved keyword commands
+-------------------------------------------------------------------------------
+
+--- parse CLI entry in the format <cmd> <args>
+---@param input string
+---@return string
+---@return table
+local function parseCmd(input)
+  local parts = {}
+  for token in input:gmatch("%S+") do
+    table.insert(parts, tonumber(token) or token)
+  end
+  return parts[1], {unpack(parts, 2)}
+end
+
+
+-- all the reserved command keyword functions
+local command = {
+  gotoXY = function(args)
+    kDraw.cursor.x = tonumber(args[1])
+    kDraw.cursor.y = tonumber(args[2])
+    end,
+  fillPoint = function(args)
+    local position = (args[1] + ((args[2]-1)*(kDraw.canvas.width+1))) * 2
+    kDraw.canvas[1][position-1] = kDraw.currentFG
+    kDraw.canvas[1][position] = kDraw.currentChar
+    kDraw.canvas[2][position-1] = kDraw.currentBG
+    kDraw.canvas[2][position] = "█"
+    kDraw.cursor.x = tonumber(args[1])
+    kDraw.cursor.y = tonumber(args[2])
+    end,
+  changeInk = function(args)
+    kDraw.mode = "ink"
+    end,
+}
+
+
 
 function love.load()
   https = runtimeLoader.loadHTTPS()
@@ -77,17 +136,153 @@ function love.draw()
     demoscene.drawWireFrame()
   end
 
+
+  -- draw kDraw.cmdlog
+  if #kDraw.cmdLog > 0 then
+    local lines = #kDraw.cmdLog
+    local offset = 0
+    if lines > 25 then
+      offset = lines - 25
+    end
+    ansi.setColor(10,1)
+    for i = #kDraw.cmdLog,(1+offset),-1 do
+      love.graphics.print(i.." : "..kDraw.cmdLog[i],0*FONT_WIDTH,(37-(#kDraw.cmdLog-i))*FONT_HEIGHT)
+    end
+  end
+
+  -- draw cursor coordinates
+  ansi.setColor(15,1)
+  love.graphics.print(kDraw.cursor.x..","..kDraw.cursor.y,40*FONT_WIDTH,12*FONT_HEIGHT)
+  -- love.graphics.print(",",42*FONT_WIDTH,12*FONT_HEIGHT)
+  -- love.graphics.print(kDraw.cursor.y,43*FONT_WIDTH,12*FONT_HEIGHT)
+
+  -- draw status bar
+  ansi.setColor(15,1)
+  love.graphics.print("C:  F:  B:",40*FONT_WIDTH,38*FONT_HEIGHT)
+  love.graphics.setColor(kDraw.currentBG)
+  love.graphics.print("█",42*FONT_WIDTH,38*FONT_HEIGHT)
+  love.graphics.print("█",50*FONT_WIDTH,38*FONT_HEIGHT)
+  love.graphics.setColor(kDraw.currentFG)
+  love.graphics.print(kDraw.currentChar,42*FONT_WIDTH,38*FONT_HEIGHT)
+  love.graphics.print("█",46*FONT_WIDTH,38*FONT_HEIGHT)
+
+  -- draw mode
+  ansi.setColor(10,1)
+  love.graphics.print(kDraw.mode,76*FONT_WIDTH,38*FONT_HEIGHT)
+
+  -- draw cmd prompt
+  ansi.setColor(15,1)
+  love.graphics.print("> " .. kDraw.cmdBuffer,40*FONT_WIDTH,39*FONT_HEIGHT)
+
+
+  -- draw kmAlphabet keyboard
+  tpaint.drawKeyboard(40,40)
+
+  -- draw kDraw Canvas (on right window)
+--  love.graphics.print(kDraw.canvas[2],80*FONT_WIDTH,0*FONT_HEIGHT) -- background
+--  love.graphics.print(kDraw.canvas[1],80*FONT_WIDTH,0*FONT_HEIGHT) -- foreground
+
+  -- draw kDraw Canvas (on left window to simulate phone portrait mode)
+  love.graphics.print(kDraw.canvas[2],40*FONT_WIDTH,13*FONT_HEIGHT) -- background
+  love.graphics.print(kDraw.canvas[1],40*FONT_WIDTH,13*FONT_HEIGHT) -- foreground
+
+
+  -- draw blinking cursor
+  ansi.setColor(11,timer[-1]) -- yellow, pulsing
+  love.graphics.print("▒",(39+kDraw.cursor.x)*FONT_WIDTH,(12+kDraw.cursor.y)*FONT_HEIGHT)
+
+  -- draw mouse cursor
+  ansi.setColor(11,1) -- yellow, solid color
+  love.graphics.print(app.charX..","..app.charY,70*FONT_WIDTH,12*FONT_HEIGHT)
+  love.graphics.print("∙",(app.charX)*FONT_WIDTH,(app.charY)*FONT_HEIGHT)
+
+  -- draw number of commands logged
+    ansi.setColor(12,1) -- yellow, solid color
+    love.graphics.print(#kDraw.cmdLog,76*FONT_WIDTH,12*FONT_HEIGHT)
+
   -- overlayStats.draw() -- Should always be called last
 end
 
 function love.update(dt)
+
+  -- check for when primary mouse button is down
+  if love.mouse.isDown(1) and kDraw.mode == "ink" then
+    if (kDraw.cursor.x ~= app.charX - 39) or (kDraw.cursor.y ~= app.charY - 12) then
+      kDraw.cmdBuffer = "fillPoint ".. app.charX - 39 .. " " .. app.charY - 12
+      kDraw.parseCmd = true
+    end
+  end
+
+  -- parse cmdBuffer
+  if kDraw.parseCmd == true then
+    kDraw.cmdRun = false
+    -- reset flag
+    kDraw.parseCmd = false
+    -- do the stuff in cmdBuffer
+    local cmd, args = parseCmd(kDraw.cmdBuffer) -- parse cmdBuffer
+
+    if cmd == "changeInk" then
+      local handler = command[cmd]
+      handler(args)
+      kDraw.cmdRun = true
+    end
+
+    if cmd == "fillPoint" then
+      if tonumber(args[1]) and tonumber(args[2]) then
+        -- 2 numbers detected
+        if tonumber(args[1]) > 0 and tonumber(args[1]) < kDraw.canvas.width+1
+        and tonumber(args[2]) > 0 and tonumber(args[2]) < kDraw.canvas.height+1 then
+          local handler = command[cmd]
+          handler(args)
+          kDraw.cmdRun = true
+          handler = command["gotoXY"]
+          handler(args)
+        end
+      end
+    end
+
+    if cmd == "gotoXY" then
+      if tonumber(args[1]) and tonumber(args[2]) then
+        -- 2 numbers detected
+        if tonumber(args[1]) > 0 and tonumber(args[1]) < kDraw.canvas.width+1
+        and tonumber(args[2]) > 0 and tonumber(args[2]) < kDraw.canvas.height+1 then
+          local handler = command[cmd]
+          handler(args)
+          kDraw.cmdRun = true
+        end
+      end
+    end
+
+    if kDraw.cmdRun == true then
+      kDraw.cmdLog[#kDraw.cmdLog+1] = kDraw.cmdBuffer
+    else
+      kDraw.cmdLog[#kDraw.cmdLog+1] = kDraw.cmdBuffer .. ": error!"
+    end
+    -- clear cmdBuffer
+    kDraw.cmdBuffer = ""
+  end
+
+  -- expand keyboard shortcuts
+  if kDraw.cmdBuffer == "gx " then
+    kDraw.cmdBuffer = "gotoXY "
+  end
+  if kDraw.cmdBuffer == "fp " then
+    kDraw.cmdBuffer = "fillPoint "
+  end
+  if kDraw.cmdBuffer == "ci" then
+    kDraw.cmdBuffer = "changeInk"
+  end
+
+
   -- charX and charY update by mouse
   app.charX = math.floor(love.mouse.getX()/FONT_WIDTH)
   app.charY = math.floor(love.mouse.getY()/FONT_HEIGHT)
 
-  -- rising timers
+  -- rising timers (1 second)
   timer[1] = timer[1] + dt
-  if timer[1] >= 1 then timer[1] = 0 end
+  if timer[1] >= 1 then
+    timer[1] = 0 -- reset
+  end
 
   -- bouncing timers
   if timer[-1.5] == 0 then -- rising
@@ -108,14 +303,87 @@ function love.update(dt)
   -- overlayStats.update(dt) -- Should always be called last
 end
 
-function love.keypressed(key)
-  if key == "escape" and love.system.getOS() ~= "Web" then
-    love.event.quit()
-  elseif key == "return" then
-    app.scene = "paint"
+function love.keypressed(key, scancode, isrepeat)
+  if scancode == "escape" and love.system.getOS() ~= "Web" then
+    if kDraw.mode ~= "cmd" then
+      kDraw.mode = "cmd"
+    else
+      love.event.quit()
+    end
+  elseif scancode == "return" then
+    if kDraw.cmdBuffer ~= "" then
+      -- parse command buffer
+      kDraw.parseCmd = true
+    else
+      -- draw current char and background at cursor
+      kDraw.cmdBuffer = "fillPoint ".. kDraw.cursor.x .. " " .. kDraw.cursor.y
+      kDraw.parseCmd = true
+    end
+  elseif scancode == "space" then
+    kDraw.cmdBuffer = kDraw.cmdBuffer .. " "
+  elseif scancode == "tab" then
+    -- do tab stuff
+  elseif scancode == "capslock" then
+    -- do capslock stuff
+  elseif scancode == "lshift" then
+    -- do left shift stuff
+  elseif scancode == "rshift" then
+    -- do right shift stuff
+  elseif scancode == "backspace" then
+    -- do backspace stuff
+  elseif scancode == "lgui" or scancode == "rgui" then
+    -- do Fn stuff
+  elseif scancode == "lalt" or scancode == "ralt" then
+    -- do alt stuff
+  elseif scancode == "lctrl" or scancode == "rctrl" then
+    -- do ctrl stuff
+  elseif scancode == "up" then
+    -- do UP stuff
+    if kDraw.cursor.y > 1 then
+      kDraw.cmdBuffer = "gotoXY ".. kDraw.cursor.x .. " " .. kDraw.cursor.y - 1
+      kDraw.parseCmd = true
+    end
+  elseif scancode == "down" then
+    -- do DOWN stuff
+    if kDraw.cursor.y < kDraw.canvas.height then
+      kDraw.cmdBuffer = "gotoXY ".. kDraw.cursor.x .. " " .. kDraw.cursor.y + 1
+      kDraw.parseCmd = true
+    end
+  elseif scancode == "left" then
+    -- do LEFT stuff
+    if kDraw.cursor.x > 1 then
+      kDraw.cmdBuffer = "gotoXY ".. kDraw.cursor.x - 1 .. " " .. kDraw.cursor.y
+      kDraw.parseCmd = true
+    end
+  elseif scancode == "right" then
+    -- do RIGHT stuff
+    if kDraw.cursor.x < kDraw.canvas.width then
+      kDraw.cmdBuffer = "gotoXY ".. kDraw.cursor.x + 1 .. " " .. kDraw.cursor.y
+      kDraw.parseCmd = true
+    end
+  elseif string.byte(scancode) > 47 and string.byte(scancode) < 58 then -- number keys
+    kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
+  elseif string.byte(scancode) > 96 and string.byte(scancode) < 123 then -- uppercase alphabet
+    kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
   end
   -- overlayStats.handleKeyboard(key) -- Should always be called last
 end
+
+
+function love.mousepressed(x, y, button, istouch, presses )
+  -- check if click is inside canvas
+  if app.charX > 39 and app.charX < 80 and app.charY > 12 and app.charY < 38 then
+    kDraw.cmdBuffer = "gotoXY ".. app.charX - 39 .. " " .. app.charY - 12
+    kDraw.parseCmd = true
+  end
+  -- if in ink mode, fillPoint at cursor
+  -- not correct ... check love update for love.mouse.isDown for continual updating
+  if kDraw.mode == "ink" then
+    kDraw.cmdBuffer = "fillPoint ".. app.charX - 39 .. " " .. app.charY - 12
+    kDraw.parseCmd = true
+  end
+end
+
 
 function love.touchpressed(id, x, y, dx, dy, pressure)
 

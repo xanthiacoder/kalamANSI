@@ -22,34 +22,55 @@
 -- SOFTWARE.
 --
 
+-- required libraries
+local json = require("lib.json")
+local ansi = require("lib.ansi")
+
 local tpaint = { _version = "0.0.1" }
 
 
 -- load xtui
--- local demosceneTitle = json.decode(love.filesystem.read("xtui/0-demoscene-monochrome.xtui"))
--- local ansiappsTitle  = json.decode(love.filesystem.read("xtui/0-ansiapps-color.xtui"))
+local kmAlphabet = json.decode(love.filesystem.read("xtui/0-keymap-alphabet_40x9.xtui"))
+
+
+-------------------------------------------------------------------------------
+-- drawKeyboard
+-- function to display the Title Screen
+-------------------------------------------------------------------------------
+
+
+function tpaint.drawKeyboard(x,y)
+  love.graphics.setFont(monoFont)
+  ansi.setColor(15,1)
+  love.graphics.print(kmAlphabet,FONT_WIDTH*x,FONT_HEIGHT*y)
+end
 
 
 -------------------------------------------------------------------------------
 -- newLayer
 -- function to create a new text layer with given number of rows and chars
+-- and r g b for colours
 -------------------------------------------------------------------------------
 
 ---@param rows integer
 ---@param chars integer
+---@param r number
+---@param g number
+---@param b number
+---@param fill string
 ---@return table
-function tpaint.newLayer(rows, chars)
+function tpaint.newLayer(rows, chars, r, g, b, fill)
   local strlen = rows*(chars+1)*2 -- rows * (chars + 1 \n) * 2
   local layer = {}
   for i = 1,strlen do
     -- if i is odd, fill {0.3333333333333333,0.3333333333333333,0.3333333333333333,1}
-    -- if i is even, fill with "."
+    -- if i is even, fill with string char
     if (i % 2 == 0) then
       -- even number
-      layer[i] = "░"
+      layer[i] = fill
     else
       -- odd number
-      layer[i] = {0.3333333333333333,0.3333333333333333,0.3333333333333333,1}
+      layer[i] = { r , g , b , 1 }
     end
   end
   for i = 1,rows do
@@ -57,5 +78,7 @@ function tpaint.newLayer(rows, chars)
   end
   return layer
 end
+
+
 
 return tpaint
