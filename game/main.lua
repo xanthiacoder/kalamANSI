@@ -39,6 +39,19 @@ timer = {
 local demoscene = require("lib.demoscene")
 local tpaint = require("lib.tpaint")
 
+-- local Look Up Tables
+local colorScale = {
+  [1] = 0,
+  [2] = 0.111,
+  [3] = 0.222,
+  [4] = 0.333,
+  [5] = 0.444,
+  [6] = 0.555,
+  [7] = 0.666,
+  [8] = 0.777,
+  [9] = 0.888,
+  [0] = 1,
+}
 
 -- Local Variables
 local app = {}
@@ -65,8 +78,20 @@ kDraw.mode = "cmd" -- state of current mode: "cmd", "drop", "ink", "type"
 kDraw.parseCmd = false -- flag to trigger when to parse the cmdBuffer
 kDraw.cmdRun = false -- check if a cmd was run
 kDraw.currentChar = "▒" -- set a default char to draw
-kDraw.currentFG = {1,0.333,1,1} -- set a default foreground colour
-kDraw.currentBG = {1,1,1,1} -- set a default background colour
+kDraw.currentR = {} -- table for the R value of FG and BG
+kDraw.currentR.FG = 0
+kDraw.currentR.BG = 0
+kDraw.currentG = {} -- table for the G value of FG and BG
+kDraw.currentG.FG = 4
+kDraw.currentG.BG = 0
+kDraw.currentB = {} -- table for the B value of FG and BG
+kDraw.currentB.FG = 0
+kDraw.currentB.BG = 0
+kDraw.currentFG = {colorScale[kDraw.currentR.FG],colorScale[kDraw.currentG.FG],colorScale[kDraw.currentB.FG],1} -- set a default foreground colour
+kDraw.currentBG = {colorScale[kDraw.currentR.BG],colorScale[kDraw.currentB.BG],colorScale[kDraw.currentB.BG],1} -- set a default background colour
+kDraw.showRGB = false -- flag to show / hide the RGB keymap
+kDraw.showFG_RGB = false -- flag to show / hide RGB values of FG
+kDraw.showBG_RGB = false -- flag to show / hide RGB values of BG
 
 
 -------------------------------------------------------------------------------
@@ -178,11 +203,54 @@ function love.draw()
   -- draw kmAlphabet keyboard
   tpaint.drawKeyboard(40,40)
 
+  -- showRGB if true
+  if kDraw.showRGB then
+    for i = 1,9 do
+      love.graphics.setColor(colorScale[i],0,0,1)
+      love.graphics.print("█",(38+(i*4))*FONT_WIDTH,40*FONT_HEIGHT)
+      love.graphics.setColor(0,colorScale[i],0,1)
+      love.graphics.print("█",(38+(i*4))*FONT_WIDTH,42*FONT_HEIGHT)
+      love.graphics.setColor(0,0,colorScale[i],1)
+      love.graphics.print("█",(38+(i*4))*FONT_WIDTH,44*FONT_HEIGHT)
+    end
+    love.graphics.setColor(colorScale[0],0,0,1)
+    love.graphics.print("█",78*FONT_WIDTH,40*FONT_HEIGHT)
+    love.graphics.setColor(0,colorScale[0],0,1)
+    love.graphics.print("█",78*FONT_WIDTH,42*FONT_HEIGHT)
+    love.graphics.setColor(0,0,colorScale[0],1)
+    love.graphics.print("█",78*FONT_WIDTH,44*FONT_HEIGHT)
+    if kDraw.showFG_RGB then
+      ansi.setColor(14,1)
+      local position = kDraw.currentR.FG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,41*FONT_HEIGHT)
+      local position = kDraw.currentG.FG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,43*FONT_HEIGHT)
+      local position = kDraw.currentB.FG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,45*FONT_HEIGHT)
+    end
+    if kDraw.showBG_RGB then
+      ansi.setColor(14,1)
+      local position = kDraw.currentR.BG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,41*FONT_HEIGHT)
+      local position = kDraw.currentG.BG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,43*FONT_HEIGHT)
+      local position = kDraw.currentB.BG
+      if position == 0 then position = 10 end
+      love.graphics.print("══",(37+(position*4))*FONT_WIDTH,45*FONT_HEIGHT)
+    end
+  end
+
   -- draw kDraw Canvas (on right window)
 --  love.graphics.print(kDraw.canvas[2],80*FONT_WIDTH,0*FONT_HEIGHT) -- background
 --  love.graphics.print(kDraw.canvas[1],80*FONT_WIDTH,0*FONT_HEIGHT) -- foreground
 
   -- draw kDraw Canvas (on left window to simulate phone portrait mode)
+  ansi.setColor(15,1)
   love.graphics.print(kDraw.canvas[2],40*FONT_WIDTH,13*FONT_HEIGHT) -- background
   love.graphics.print(kDraw.canvas[1],40*FONT_WIDTH,13*FONT_HEIGHT) -- foreground
 
@@ -204,6 +272,10 @@ function love.draw()
 end
 
 function love.update(dt)
+
+  -- update FG and BG color
+  kDraw.currentFG = {colorScale[kDraw.currentR.FG],colorScale[kDraw.currentG.FG],colorScale[kDraw.currentB.FG],1} -- set a default foreground colour
+  kDraw.currentBG = {colorScale[kDraw.currentR.BG],colorScale[kDraw.currentB.BG],colorScale[kDraw.currentB.BG],1} -- set a default background colour
 
   -- check for when primary mouse button is down
   if love.mouse.isDown(1) and kDraw.mode == "ink" then
@@ -362,9 +434,149 @@ function love.keypressed(key, scancode, isrepeat)
       kDraw.parseCmd = true
     end
   elseif string.byte(scancode) > 47 and string.byte(scancode) < 58 then -- number keys
-    kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
+    if kDraw.showFG_RGB then
+      -- do stuff when picking FG RGB
+      if scancode == "1" then
+        kDraw.currentR.FG = 1
+      elseif scancode == "2" then
+        kDraw.currentR.FG = 2
+      elseif scancode == "3" then
+        kDraw.currentR.FG = 3
+      elseif scancode == "4" then
+        kDraw.currentR.FG = 4
+      elseif scancode == "5" then
+        kDraw.currentR.FG = 5
+      elseif scancode == "6" then
+        kDraw.currentR.FG = 6
+      elseif scancode == "7" then
+        kDraw.currentR.FG = 7
+      elseif scancode == "8" then
+        kDraw.currentR.FG = 8
+      elseif scancode == "9" then
+        kDraw.currentR.FG = 9
+      elseif scancode == "0" then
+        kDraw.currentR.FG = 0
+      end
+    elseif kDraw.showBG_RGB then
+      -- do stuff when picking BG RGB
+      if scancode == "1" then
+        kDraw.currentR.BG = 1
+      elseif scancode == "2" then
+        kDraw.currentR.BG = 2
+      elseif scancode == "3" then
+        kDraw.currentR.BG = 3
+      elseif scancode == "4" then
+        kDraw.currentR.BG = 4
+      elseif scancode == "5" then
+        kDraw.currentR.BG = 5
+      elseif scancode == "6" then
+        kDraw.currentR.BG = 6
+      elseif scancode == "7" then
+        kDraw.currentR.BG = 7
+      elseif scancode == "8" then
+        kDraw.currentR.BG = 8
+      elseif scancode == "9" then
+        kDraw.currentR.BG = 9
+      elseif scancode == "0" then
+        kDraw.currentR.BG = 0
+      end
+    else
+      -- catch all, append cmdBuffer
+      kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
+    end
   elseif string.byte(scancode) > 96 and string.byte(scancode) < 123 then -- uppercase alphabet
-    kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
+    if kDraw.showFG_RGB then
+      -- do stuff when picking FG RGB
+      if scancode == "q" then
+        kDraw.currentG.FG = 1
+      elseif scancode == "w" then
+        kDraw.currentG.FG = 2
+      elseif scancode == "e" then
+        kDraw.currentG.FG = 3
+      elseif scancode == "r" then
+        kDraw.currentG.FG = 4
+      elseif scancode == "t" then
+        kDraw.currentG.FG = 5
+      elseif scancode == "y" then
+        kDraw.currentG.FG = 6
+      elseif scancode == "u" then
+        kDraw.currentG.FG = 7
+      elseif scancode == "i" then
+        kDraw.currentG.FG = 8
+      elseif scancode == "o" then
+        kDraw.currentG.FG = 9
+      elseif scancode == "p" then
+        kDraw.currentG.FG = 0
+      elseif scancode == "a" then
+        kDraw.currentB.FG = 1
+      elseif scancode == "s" then
+        kDraw.currentB.FG = 2
+      elseif scancode == "d" then
+        kDraw.currentB.FG = 3
+      elseif scancode == "f" then
+        kDraw.currentB.FG = 4
+      elseif scancode == "g" then
+        kDraw.currentB.FG = 5
+      elseif scancode == "h" then
+        kDraw.currentB.FG = 6
+      elseif scancode == "j" then
+        kDraw.currentB.FG = 7
+      elseif scancode == "k" then
+        kDraw.currentB.FG = 8
+      elseif scancode == "l" then
+        kDraw.currentB.FG = 9
+      end
+    elseif kDraw.showBG_RGB then
+      -- do stuff when picking BG RGB
+      if scancode == "q" then
+        kDraw.currentG.BG = 1
+      elseif scancode == "w" then
+        kDraw.currentG.BG = 2
+      elseif scancode == "e" then
+        kDraw.currentG.BG = 3
+      elseif scancode == "r" then
+        kDraw.currentG.BG = 4
+      elseif scancode == "t" then
+        kDraw.currentG.BG = 5
+      elseif scancode == "y" then
+        kDraw.currentG.BG = 6
+      elseif scancode == "u" then
+        kDraw.currentG.BG = 7
+      elseif scancode == "i" then
+        kDraw.currentG.BG = 8
+      elseif scancode == "o" then
+        kDraw.currentG.BG = 9
+      elseif scancode == "p" then
+        kDraw.currentG.BG = 0
+      elseif scancode == "a" then
+        kDraw.currentB.BG = 1
+      elseif scancode == "s" then
+        kDraw.currentB.BG = 2
+      elseif scancode == "d" then
+        kDraw.currentB.BG = 3
+      elseif scancode == "f" then
+        kDraw.currentB.BG = 4
+      elseif scancode == "g" then
+        kDraw.currentB.BG = 5
+      elseif scancode == "h" then
+        kDraw.currentB.BG = 6
+      elseif scancode == "j" then
+        kDraw.currentB.BG = 7
+      elseif scancode == "k" then
+        kDraw.currentB.BG = 8
+      elseif scancode == "l" then
+        kDraw.currentB.BG = 9
+      end
+    else
+      -- catch all, append cmdBuffer
+      kDraw.cmdBuffer = kDraw.cmdBuffer .. scancode
+    end
+  elseif scancode == ";" then -- last key of 3rd row
+    if kDraw.showFG_RGB then
+        kDraw.currentB.FG = 0
+    elseif kDraw.showBG_RGB then
+        kDraw.currentB.BG = 0
+    end
   end
   -- overlayStats.handleKeyboard(key) -- Should always be called last
 end

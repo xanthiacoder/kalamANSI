@@ -40,67 +40,6 @@ a(X)e              | edit              | remove current layer
 (ENTER)            | cmd entry / paint | if cmd$ <> "" then process entry,
                                        | else paint char and background at cursor (fillpoint x y)
 
-Extended Keyboard Commands
-
-cd | (c)hange (d)rop     | change to Drop mode, paint on touch release
-ci | (c)hange (i)nk      | change to Ink mode, paint on touch / mouse isDown
-ct | (c)hange (t)ype     | change to Type mode, paint on key press (typing)
-ck | (c)hange (k)eymap   | change chars on current keyboard, auto label "Custom" and save palette file
-cm | (c)hange (m)etadata | change current project information
-cp | (c)hange (p)alette  | change colours on current palette, auto label "Custom" and save palette file
-cs | (c)hange (s)ettings | change app settings
-
-da | (d)elete (a)ll     | remove everything on current layer
-dc | (d)elete (c)har    | remove char at cursor location, leave bg
-dd | (d)elete (d)rop    | remove char and background at cursor location
-df | (d)elete (f)rame   | remove current frame
-dk | (d)elete (k)eymap  | remove a user keymap file
-dl | (d)elete (l)ayer   | remove current layer
-dp | (d)elete (p)alette | remove a user palette file 
-
-fb | (f)ill (b)ackground | fill current layer's background with current background colour
-fc | (f)ill (c)har       | swap all char that matches char at cursor with current char (in current layer only)
-ff | (f)ill (f)oreground | fill current layer's foreground with current char
-fp | (f)ill (p)oint      | fill point at cursor with current char and background 
-
-gf | (g)oto (f)rame | switch to frame number
-gx | (g)oto (x)y    | shift cursor to x,y
-gl | (g)oto (l)ayer | switch to layer number
-
-hc | (h)ide (c)ursor | toggle flashing cursor visibility
-hl | (h)ide (l)ayer  | toggle layer visibility
-
-lk | (l)abel (k)eymap  | rename and save keymap
-ll | (l)abel (l)ayer   | rename current layer
-lp | (l)abel (p)alette | rename and save palette
-
-ml    | (m)ove (l)ayer     | (u)p (d)own (t)op (b)ottom
-ms    | (m)ove (s)election | (u)p (d)own (l)eft (r)ight
-
-nf | (n)ew (f)rame    | create one more frame after current frame
-nl | (n)ew (l)ayer    | create one more layer above current layer
-np | (n)ew (p)roject  | quicksave current project and start a new project
-nt | (n)ew (t)utorial | quicksave current project and start a new tutorial walkthrough
-
-pa | (p)ick (a)lphabet | choose an alphabet char for painting
-pb | (p)ick (b)ox      | choose a box char for painting
-pc | (p)ick (c)har     | choose ASCII char by number
-ps | (p)ick (s)ymbol   | choose a symbol for painting
-
-qc | (q)uick (c)har    | choose a char from current keymap
-ql | (q)uick (l)oad    | load last project
-qp | (q)uick (p)alette | choose a colour from current palette
-qs | (q)uick (s)ave    | save without dialog
-qq | (q)uick (q)uit    | quit without dialog
-
-sb | (s)et (b)ackground colour | choose bg colour from palette
-sf | (s)et (f)oreground colour | choose fg colour from palette
-sk | (s)et (k)eymap            | choose a keymap from keymap files
-sp | (s)et (p)alette           | choose a palette from palette files
-ss | (s)et (s)peed             | set fps
-
-(ctrl) Quick Brush  | switches keys 1..0, Q..P 
-(alt) Quick Palette |
 
 Default Keymaps (50 chars, 10 cols x 5 rows, display in 40x9)
 
